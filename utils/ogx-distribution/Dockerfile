@@ -7,8 +7,12 @@
 #   --build-arg DISTRO_NAME=tuw-ai \
 #   --tag tu-wien-datalab/ogx:tuw-ai .
 
-ARG BASE_IMAGE=python:3.12-slim
+# OGX >= 2.0.0 requires Python >=3.13,<3.15
+ARG PYTHON_VERSION=3.13
+ARG BASE_IMAGE=python:${PYTHON_VERSION}-slim
 FROM ${BASE_IMAGE}
+
+ARG PYTHON_VERSION
 
 ARG INSTALL_MODE="pypi"
 ARG OGX_DIR="/workspace"
@@ -32,10 +36,10 @@ RUN set -eux; \
     if command -v dnf >/dev/null 2>&1; then \
         dnf -y update && \
         dnf install -y iputils git net-tools wget \
-            vim-minimal python3.12 python3.12-pip python3.12-wheel \
-            python3.12-setuptools python3.12-devel gcc gcc-c++ make && \
-        ln -sf /usr/bin/pip3.12 /usr/local/bin/pip && \
-        ln -sf /usr/bin/python3.12 /usr/local/bin/python && \
+            vim-minimal python${PYTHON_VERSION} python${PYTHON_VERSION}-pip python${PYTHON_VERSION}-wheel \
+            python${PYTHON_VERSION}-setuptools python${PYTHON_VERSION}-devel gcc gcc-c++ make && \
+        ln -sf /usr/bin/pip${PYTHON_VERSION} /usr/local/bin/pip && \
+        ln -sf /usr/bin/python${PYTHON_VERSION} /usr/local/bin/python && \
         dnf clean all; \
     elif command -v apt-get >/dev/null 2>&1; then \
         apt-get update && \
@@ -63,10 +67,6 @@ ENV RUN_CONFIG_PATH=${RUN_CONFIG_PATH}
 
 # Copy the repository so editable installs and run configurations are available.
 COPY . /workspace
-
-# Copy custom tuw-ai distribution to the correct location
-RUN mkdir -p /usr/local/lib/python3.12/site-packages/ogx/distributions/tuw-ai
-COPY tuw-ai /usr/local/lib/python3.12/site-packages/ogx/distributions/tuw-ai
 
 # Install the client package if it is provided
 # NOTE: this is installed before ogx since ogx depends on ogx-client-python
@@ -112,6 +112,15 @@ RUN set -eux; \
             uv pip install --no-cache ogx; \
         fi; \
     fi;
+
+# Copy the custom distribution (e.g. tuw-ai) into the installed ogx package,
+# resolving site-packages from the interpreter instead of hardcoding the Python version
+RUN set -eux; \
+    if [ -d "/workspace/$DISTRO_NAME" ]; then \
+        distros_dir="$(python -c 'import ogx.distributions, os; print(os.path.dirname(ogx.distributions.__file__))')"; \
+        rm -rf "$distros_dir/$DISTRO_NAME"; \
+        cp -r "/workspace/$DISTRO_NAME" "$distros_dir/$DISTRO_NAME"; \
+    fi
 
 # Install the dependencies for the distribution
 # Explicitly unset UV index env vars to ensure we only use PyPI for distribution deps

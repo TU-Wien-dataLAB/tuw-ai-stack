@@ -33,8 +33,6 @@ from ogx.providers.inline.vector_io.sqlite_vec.config import (
 )
 from ogx.providers.registry.inference import available_providers
 from ogx.providers.remote.file_processor.docling_serve.config import DoclingServeFileProcessorConfig
-from ogx.providers.remote.tool_runtime.brave_search.config import BraveSearchToolConfig
-from ogx.providers.remote.tool_runtime.tavily_search.config import TavilySearchToolConfig
 from ogx.providers.remote.vector_io.chroma.config import ChromaVectorIOConfig
 from ogx.providers.remote.vector_io.elasticsearch.config import ElasticsearchVectorIOConfig
 from ogx.providers.remote.vector_io.infinispan.config import InfinispanVectorIOConfig
@@ -43,6 +41,8 @@ from ogx.providers.remote.vector_io.pgvector.config import (
 )
 from ogx.providers.remote.vector_io.qdrant.config import QdrantVectorIOConfig
 from ogx.providers.remote.vector_io.weaviate.config import WeaviateVectorIOConfig
+from ogx.providers.remote.web_search.brave_search.config import BraveSearchConfig
+from ogx.providers.remote.web_search.tavily_search.config import TavilySearchConfig
 from ogx_api import RemoteProviderSpec
 
 
@@ -151,11 +151,9 @@ def get_distribution_template(name: str = "starter") -> DistributionTemplate:
         "interactions": [BuildProvider(provider_type="inline::builtin")],
         "messages": [BuildProvider(provider_type="inline::builtin")],
         "responses": [BuildProvider(provider_type="inline::builtin")],
-        "tool_runtime": [
+        "web_search": [
             BuildProvider(provider_type="remote::brave-search"),
             BuildProvider(provider_type="remote::tavily-search"),
-            BuildProvider(provider_type="inline::file-search"),
-            BuildProvider(provider_type="remote::model-context-protocol"),
         ],
         "batches": [
             BuildProvider(provider_type="inline::reference"),
@@ -280,24 +278,16 @@ def get_distribution_template(name: str = "starter") -> DistributionTemplate:
                 config=AutoFileProcessorConfig.sample_run_config(),
             ),
         ],
-        "tool_runtime": [
+        "web_search": [
             Provider(
                 provider_id="brave-search",
                 provider_type="remote::brave-search",
-                config=BraveSearchToolConfig.sample_run_config(f"~/.ogx/distributions/{name}"),
+                config=BraveSearchConfig.sample_run_config(f"~/.ogx/distributions/{name}"),
             ),
             Provider(
                 provider_id="tavily-search",
                 provider_type="remote::tavily-search",
-                config=TavilySearchToolConfig.sample_run_config(f"~/.ogx/distributions/{name}"),
-            ),
-            Provider(
-                provider_id="file-search",
-                provider_type="inline::file-search",
-            ),
-            Provider(
-                provider_id="model-context-protocol",
-                provider_type="remote::model-context-protocol",
+                config=TavilySearchConfig.sample_run_config(f"~/.ogx/distributions/{name}"),
             ),
         ],
     }
