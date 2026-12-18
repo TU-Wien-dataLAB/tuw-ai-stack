@@ -276,6 +276,8 @@ cnpg:
   image: ghcr.io/cloudnative-pg/postgresql:17.2
   database: llamastack
   owner: llamastack
+  # Postgres server parameters (spec.postgresql.parameters), e.g. max_connections: "200"
+  parameters: {}
   storage:
     size: 10Gi
     # storageClass: ""  # Uses default storage class if omitted

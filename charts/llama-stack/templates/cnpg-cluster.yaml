@@ -9,6 +9,14 @@ spec:
   instances: {{ .Values.cnpg.instances | default 1 }}
   imageName: {{ .Values.cnpg.image | default "ghcr.io/cloudnative-pg/postgresql:17.2" }}
 
+  {{- with .Values.cnpg.parameters }}
+  postgresql:
+    parameters:
+      {{- range $k, $v := . }}
+      {{ $k }}: {{ $v | toString | quote }}
+      {{- end }}
+  {{- end }}
+
   bootstrap:
     initdb:
       database: {{ .Values.cnpg.database | default "llamastack" }}
